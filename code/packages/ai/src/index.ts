@@ -589,14 +589,32 @@ If not in resume, give a realistic answer the candidate can adapt.`;
 
 export function chunkText(text: string, source: string, maxLen = 400): ContextChunk[] {
   if (!text?.trim()) return [];
-  const chunks: ContextChunk[] = [];
-  const sentences = text.split(/(?<=[.!?\n])\s+/);
-  let cur = "";
-  for (const s of sentences) {
-    if ((cur + s).length > maxLen && cur) { chunks.push({ text: cur.trim(), source }); cur = ""; }
-    cur += s + " ";
+  if (!Number.isSafeInteger(maxLen) || maxLen < 1) {
+    throw new RangeError("maxLen must be a positive integer");
   }
-  if (cur.trim()) chunks.push({ text: cur.trim(), source });
+  const chunks: ContextChunk[] = [];
+  let cur = "";
+  const flush = () => {
+    if (cur) chunks.push({ text: cur, source });
+    cur = "";
+  };
+  for (const sentence of text.trim().split(/(?<=[.!?\n])\s+/)) {
+    if (cur && cur.length + 1 + sentence.length > maxLen) flush();
+    if (sentence.length <= maxLen) {
+      cur = cur ? cur + " " + sentence : sentence;
+      continue;
+    }
+    for (const word of sentence.split(/\s+/)) {
+      if (cur && cur.length + 1 + word.length > maxLen) flush();
+      if (cur) cur += " ";
+      for (const char of word) {
+        if (char.length > maxLen) throw new RangeError("maxLen cannot fit a character");
+        if (cur.length + char.length > maxLen) flush();
+        cur += char;
+      }
+    }
+  }
+  flush();
   return chunks;
 }
 
