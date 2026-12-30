@@ -57,6 +57,21 @@ function getOpenRouterKey(): string | undefined {
 }
 
 // ── Circuit Breaker for Multi-AI Mesh ────────────────────────────────
+function responseText(data: unknown, path: (string | number)[]): string | undefined {
+  let value = data;
+  for (const key of path) {
+    if (typeof value !== "object" || value === null || !Object.hasOwn(value, key)) {
+      return undefined;
+    }
+    value = (value as Record<string | number, unknown>)[key];
+  }
+  return typeof value === "string" ? value : undefined;
+}
+
+function geminiText(data: unknown): string | undefined {
+  return responseText(data, ["candidates", 0, "content", "parts", 0, "text"]);
+}
+
 interface ProviderHealth {
   consecutiveFailures: number;
   lastFailureTime: number;
@@ -98,18 +113,11 @@ export class MeshCircuitBreaker {
   getOrderedMesh(preference?: string): MeshEngine[] {
     const allEngines: MeshEngine[] = ["groq", "gemini", "cerebras", "openrouter"];
 
-    // Explicit preference overrides
-    if (preference === "gemini") {
-      return ["gemini", "groq", "cerebras", "openrouter"].filter(e => this.hasKey(e));
-    }
-    if (preference === "cerebras") {
-      return ["cerebras", "groq", "gemini", "openrouter"].filter(e => this.hasKey(e));
-    }
-    if (preference === "openrouter") {
-      return ["openrouter", "groq", "gemini", "cerebras"].filter(e => this.hasKey(e));
-    }
-    if (preference === "groq") {
-      return ["groq", "gemini", "cerebras", "openrouter"].filter(e => this.hasKey(e));
+    // Keep the original fallback order after an explicitly preferred engine.
+    const preferred = allEngines.find(engine => engine === preference);
+    if (preferred) {
+      return [preferred, ...allEngines.filter(engine => engine !== preferred)]
+        .filter(engine => this.hasKey(engine));
     }
 
     // Auto Dynamic Mesh: Healthy available engines first
@@ -361,7 +369,7 @@ async function generateJSON(systemPrompt: string, userText: string): Promise<str
       });
       if (res.ok) {
         const d = await res.json();
-        const content = d.choices?.[0]?.message?.content;
+        const content = responseText(d, ["choices", 0, "message", "content"]);
         if (content) return content;
       }
     } catch { /* fallback to Gemini */ }
@@ -382,7 +390,7 @@ async function generateJSON(systemPrompt: string, userText: string): Promise<str
     });
     if (res.ok) {
       const d = await res.json();
-      const content = d.candidates?.[0]?.content?.parts?.[0]?.text;
+      const content = geminiText(d);
       if (content) return content;
     }
   }
@@ -446,7 +454,7 @@ Include clean variable naming and minimal inline comments for tricky edge cases.
     throw new Error(`Vision analysis failed (${res.status}): ${errText}`);
   }
   const d = await res.json();
-  return d.candidates?.[0]?.content?.parts?.[0]?.text ?? "Analysis nahi hua — dobara try karo.";
+  return geminiText(d) ?? "Analysis nahi hua — dobara try karo.";
 }
 
 // ── Main answer generator ────────────────────────────────────────────

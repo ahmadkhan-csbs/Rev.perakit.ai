@@ -13,11 +13,21 @@ export interface SessionData {
 export async function saveSessionToDb(data: SessionData): Promise<boolean> {
   if (!process.env.DATABASE_URL) return false;
   try {
-    // Prisma import only when DB is configured
-    const { PrismaClient } = await import("@prisma/client");
+    // The generated Prisma client is supplied by deployments with a database.
+    const clientModule = "@prisma/client";
+    const { PrismaClient } = await import(clientModule);
     const prisma = new PrismaClient();
-    await (prisma as any).session.create({ data: { ...data, transcript: JSON.stringify(data.transcript), notes: JSON.stringify(data.notes) } });
-    await prisma.$disconnect();
+    try {
+      await prisma.session.create({
+        data: {
+          ...data,
+          transcript: JSON.stringify(data.transcript),
+          notes: JSON.stringify(data.notes),
+        },
+      });
+    } finally {
+      await prisma.$disconnect();
+    }
     return true;
   } catch {
     return false;
