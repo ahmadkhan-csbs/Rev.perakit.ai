@@ -184,7 +184,7 @@ export default function MockPage() {
     }
   }
 
-  function copyReport() {
+  async function copyReport() {
     if (!report) return;
     const m = report.metrics;
     const txt = [
@@ -208,9 +208,14 @@ export default function MockPage() {
       `--- QUESTION BREAKDOWN ---`,
       ...(report.questionFeedback?.map((qf: any, i: number) => `Q${i + 1}: ${qf.question}\nScore: ${qf.score}/10\nTip: ${qf.tip}\n`) ?? []),
     ].join("\n");
-    navigator.clipboard.writeText(txt);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    setCopied(false);
+    try {
+      await navigator.clipboard.writeText(txt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      window.alert("Could not copy the report. Select the text and copy it manually.");
+    }
   }
 
   function downloadReportAsPDF() {
