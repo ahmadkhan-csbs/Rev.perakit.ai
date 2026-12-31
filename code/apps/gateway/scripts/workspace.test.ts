@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MeshCircuitBreaker, generateMockQuestions } from "@rev/ai";
+import { MeshCircuitBreaker, generateMockQuestions, retrieveRelevant } from "@rev/ai";
 import { saveSessionToDb } from "@rev/db";
 
 test("explicit engine preference preserves fallback order", () => {
@@ -32,4 +32,25 @@ test("session storage is optional without a database", async () => {
   assert.equal(await saveSessionToDb({
     startedAt: new Date(0), endedAt: new Date(0), billedSeconds: 0, transcript: [],
   }), false);
+});
+
+test("match accented and Hindi practice terms without partial ASCII hits", () => {
+  const chunks = [
+    {source: "NOTES", text: "A rich set of examples"},
+    {source: "RESUME", text: "Zürich project"},
+    {source: "JD", text: "इस परियोजना पर काम करें"},
+  ];
+  assert.deepEqual(retrieveRelevant("ZÜRich", chunks).map(c => c.source), ["RESUME"]);
+  assert.deepEqual(retrieveRelevant("Zu\u0308rich", chunks).map(c => c.source), ["RESUME"]);
+  assert.deepEqual(retrieveRelevant("परियोजना?", chunks).map(c => c.source), ["JD"]);
+});
+
+test("keep ASCII keyword ranking, short-word exclusion and result limits", () => {
+  const chunks = [
+    {source: "NOTES", text: "Project history"},
+    {source: "RESUME", text: "Project delivery"},
+  ];
+  const result = retrieveRelevant("Project delivery", chunks, 1);
+  assert.deepEqual(result, [{...chunks[1], score: 2}]);
+  assert.deepEqual(retrieveRelevant("of and", chunks), []);
 });

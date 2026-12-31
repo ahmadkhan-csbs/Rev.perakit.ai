@@ -627,9 +627,13 @@ export function chunkText(text: string, source: string, maxLen = 400): ContextCh
 }
 
 export function retrieveRelevant(query: string, chunks: ContextChunk[], topK = 4): ContextChunk[] {
-  const q = query.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+  const normalize = (text: string) => text.toLowerCase().normalize("NFC");
+  const q = normalize(query).split(/[^\p{L}\p{M}\p{N}_]+/u).filter(w => w.length > 3);
   return chunks
-    .map(c => ({ ...c, score: q.filter(w => c.text.toLowerCase().includes(w)).length }))
+    .map(c => {
+      const text = normalize(c.text);
+      return { ...c, score: q.filter(w => text.includes(w)).length };
+    })
     .filter(c => c.score > 0)
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
     .slice(0, topK);
