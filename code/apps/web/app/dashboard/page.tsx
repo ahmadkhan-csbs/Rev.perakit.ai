@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import History from "./History";
 import Link from "next/link";
 
 interface PlanInfo {
@@ -43,7 +44,7 @@ const PLANS: Record<string, PlanInfo> = {
 };
 
 export default function DashboardPage() {
-  const [userPlan, setUserPlan] = useState("pro");
+  const [userPlan, setUserPlan] = useState("free");
   const [userName, setUserName] = useState("Candidate");
   const [userEmail, setUserEmail] = useState("candidate@gmail.com");
   const [userRole, setUserRole] = useState("Software Engineer");
@@ -59,7 +60,7 @@ export default function DashboardPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState("");
   const [copiedUpi, setCopiedUpi] = useState(false);
-  const [recentSessions, setRecentSessions] = useState<any[]>([]);
+
 
   useEffect(() => {
     // 1. Fetch authenticated session from /api/auth/me
@@ -87,15 +88,6 @@ export default function DashboardPage() {
       })
       .catch(() => { });
 
-    // 2. Fetch recent sessions from database /api/sessions/list
-    fetch("/api/sessions/list")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.sessions && data.sessions.length) {
-          setRecentSessions(data.sessions);
-        }
-      })
-      .catch(() => { });
   }, []);
 
   async function handleGoogleLogin() {
@@ -282,11 +274,27 @@ export default function DashboardPage() {
     setTimeout(() => setCopiedUpi(false), 2000);
   }
 
-  const cur = PLANS[userPlan] || PLANS.pro;
+  // The prototype supplies plan names without proof of purchase.
+  const planLabel = userPlan === "free" ? PLANS.free.name : "Unverified";
 
   return (
-    <div style={{ minHeight: "100vh", background: "#060b07", color: "#e9f2ea", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+    <div className="revDashboard" style={{ minHeight: "100vh", background: "#060b07", color: "#e9f2ea", fontFamily: "system-ui, -apple-system, sans-serif" }}>
       {/* ── TOP NAV BAR ── */}
+      <style>{`
+        #history { scroll-margin-top:90px }
+        @media(max-width:850px) {
+          .revDashboard > nav {position:static!important}
+          .revDashboard > nav div, .revDashboard > main > div div {flex-wrap:wrap}
+          .revDashboard > nav > div > div:first-child {gap:12px!important}
+          .revDashboard > main {padding:18px 14px!important}
+          .revDashboard > main > div {padding:16px!important}
+          .revDashboard * {min-width:0;overflow-wrap:anywhere;box-sizing:border-box}
+        }
+        @media print {
+          .revDashboard > nav,.revDashboard > main > :not(#history) {display:none}
+          .revDashboard,.revDashboard > main {background:white!important;padding:0!important}
+        }
+      `}</style>
       <nav style={{ background: "rgba(6, 14, 8, 0.9)", borderBottom: "1px solid #1a281e", position: "sticky", top: 0, zIndex: 100, backdropFilter: "blur(12px)" }}>
         <div style={{ maxWidth: 1160, margin: "0 auto", padding: "14px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
@@ -303,7 +311,7 @@ export default function DashboardPage() {
 
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ fontSize: 12, background: "#112616", color: "#2ee86b", border: "1px solid #2ee86b55", padding: "4px 10px", borderRadius: 999, fontWeight: 700 }}>
-              ● {cur.name} ({cur.credits > 50 ? "Unlimited" : `${cur.credits} credits`})
+              ● {planLabel}
             </span>
             <button
               onClick={() => setShowAuthModal(true)}
@@ -344,7 +352,7 @@ export default function DashboardPage() {
               Ready for your next interview?
             </h1>
             <p style={{ margin: 0, color: "#9db3a0", fontSize: 14, maxWidth: 540 }}>
-              Rev is active and loaded with your resume context. Launch live stealth assistance or test with a simulated AI interviewer.
+              Practice written answers, compare your résumé with a role, or rehearse with voice feedback.
             </p>
           </div>
 
@@ -372,19 +380,19 @@ export default function DashboardPage() {
         </div>
 
         {/* ── 3 COLUMN ACTION CARDS ── */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20, marginBottom: 36 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 20, marginBottom: 36 }}>
 
           {/* Card 1: Live Copilot */}
           <div style={cardStyle}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
               <div style={{ fontSize: 32 }}>⚡</div>
               <span style={{ fontSize: 11, background: "#ff3b3022", color: "#ff5f57", border: "1px solid #ff3b3055", padding: "2px 8px", borderRadius: 6, fontWeight: 700 }}>
-                STEALTH READY
+                WITH CONSENT
               </span>
             </div>
             <h3 style={{ fontSize: 18, margin: "0 0 8px" }}>Live Interview Copilot</h3>
             <p style={{ color: "#8ea492", fontSize: 13.5, lineHeight: 1.6, margin: "0 0 18px" }}>
-              Meet, Zoom ya Teams call me tab audio jodo. Rev interviewer ka sawal sunta hai aur 3 second me resume-aligned answers stream karta hai.
+              Share audio only with permission. Voice and feedback require a configured gateway.
             </p>
             <div style={{ fontSize: 12, color: "#2ee86b", marginBottom: 16 }}>
               ✓ Alt+H Instant Hide &nbsp;·&nbsp; ✓ Popup Window &nbsp;·&nbsp; ✓ Camouflage
@@ -404,7 +412,7 @@ export default function DashboardPage() {
             </div>
             <h3 style={{ fontSize: 18, margin: "0 0 8px" }}>AI Mock Interview</h3>
             <p style={{ color: "#8ea492", fontSize: 13.5, lineHeight: 1.6, margin: "0 0 18px" }}>
-              FAANG & top tech style mock interview rounds. AI sawal bolkar puchega, mic par jawab do aur instantaneous 100-point report card pao.
+              Choose technical, system design or behavioral questions. Review your answers and repeat a round.
             </p>
             <div style={{ fontSize: 12, color: "#2ee86b", marginBottom: 16 }}>
               ✓ Technical Coding &nbsp;·&nbsp; ✓ System Design &nbsp;·&nbsp; ✓ Behavioral STAR
@@ -419,67 +427,22 @@ export default function DashboardPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
               <div style={{ fontSize: 32 }}>💳</div>
               <span style={{ fontSize: 11, background: "#2ee86b", color: "#04140a", padding: "3px 10px", borderRadius: 999, fontWeight: 800 }}>
-                {cur.name.toUpperCase()}
+                DEMO
               </span>
             </div>
-            <h3 style={{ fontSize: 18, margin: "0 0 4px" }}>Plan: {cur.name}</h3>
-            <div style={{ fontSize: 24, fontWeight: 900, color: "#2ee86b", margin: "6px 0 12px" }}>
-              {cur.price}
-            </div>
-            <ul style={{ margin: "0 0 18px", paddingLeft: 18, fontSize: 13, color: "#9db3a0", lineHeight: 1.6 }}>
-              {cur.features.map((f, i) => <li key={i}>{f}</li>)}
-            </ul>
+            <h3 style={{ fontSize: 18, margin: "0 0 4px" }}>Plan: {planLabel}</h3>
+            <p style={{ color: "#b9ccbf", lineHeight: 1.6 }}>
+              Written practice is free. This demo cannot verify a subscription or credit balance.
+              Do not send money or enter payment details.
+            </p>
             <button onClick={() => handlePayment("pro")} style={actionBtnUpgrade}>
-              ⚡ Upgrade / Change Plan
+              Preview demo plans
             </button>
           </div>
         </div>
 
-        {/* ── RECENT SESSIONS & PERFORMANCE ── */}
-        <div style={{ background: "#0a130c", border: "1px solid #1a281e", borderRadius: 16, padding: "24px 28px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
-            <h2 style={{ fontSize: 18, margin: 0 }}>📊 Recent Practice & Notes</h2>
-            <Link href="/session" style={{ color: "#2ee86b", fontSize: 13, textDecoration: "none" }}>
-              + New Session
-            </Link>
-          </div>
-
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, textAlign: "left" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid #1b2e1f", color: "#7a917e", fontSize: 12, textTransform: "uppercase" }}>
-                  <th style={{ padding: "10px 14px" }}>Session / Role</th>
-                  <th style={{ padding: "10px 14px" }}>Type</th>
-                  <th style={{ padding: "10px 14px" }}>Date</th>
-                  <th style={{ padding: "10px 14px" }}>Performance</th>
-                  <th style={{ padding: "10px 14px", textAlign: "right" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentSessions.map((s, i) => (
-                  <tr key={i} style={{ borderBottom: "1px solid #132217" }}>
-                    <td style={{ padding: "14px", fontWeight: 600 }}>{s.role}</td>
-                    <td style={{ padding: "14px", color: "#9db3a0" }}>{s.type}</td>
-                    <td style={{ padding: "14px", color: "#7a917e", fontSize: 13 }}>{s.date}</td>
-                    <td style={{ padding: "14px" }}>
-                      <span style={{ color: s.score >= 80 ? "#2ee86b" : "#ffb02e", fontWeight: 700 }}>
-                        {s.score}/100
-                      </span>
-                    </td>
-                    <td style={{ padding: "14px", textAlign: "right" }}>
-                      <Link href="/mock" style={{ color: "#2ee86b", textDecoration: "none", fontSize: 13, marginRight: 12 }}>
-                        Review
-                      </Link>
-                      <Link href="/session" style={{ color: "#9db3a0", textDecoration: "none", fontSize: 13 }}>
-                        Retake
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <History/>
+        <p><Link href="/privacy" style={{color:"#68eba1"}}>Privacy Policy</Link> · <Link href="/terms" style={{color:"#68eba1"}}>Terms</Link></p>
       </main>
 
       {/* ── PAYMENT / CHECKOUT MODAL ── */}
@@ -542,7 +505,7 @@ export default function DashboardPage() {
             {!paySuccess ? (
               <>
                 <div style={{ fontSize: 11.5, color: "#2ee86b", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
-                  Instant UPI / Card Activation
+                  Demo only · Do not send money
                 </div>
                 <h2 style={{ margin: "2px 0 4px", fontSize: 19 }}>
                   Upgrade to {PLANS[selectedPlan]?.name}
@@ -679,7 +642,7 @@ export default function DashboardPage() {
                 )}
 
                 <div style={{ textAlign: "center", fontSize: 11, color: "#6e8773", marginTop: 8 }}>
-                  🔒 100% Secure · Click outside to close
+                  Preview only · Click outside to close
                 </div>
               </>
             ) : (
@@ -754,7 +717,7 @@ export default function DashboardPage() {
               <p style={{ margin: 0, fontSize: 13, color: "#8ea492" }}>{userEmail || "Connected Candidate Account"}</p>
               <div style={{ marginTop: 8 }}>
                 <span style={{ fontSize: 11.5, background: "#102616", color: "#2ee86b", border: "1px solid #2ee86b55", padding: "3px 10px", borderRadius: 999, fontWeight: 700 }}>
-                  ● Plan: {cur.name} ({cur.credits > 50 ? "Unlimited Access" : `${cur.credits} Credits Remaining`})
+                  ● Plan: {planLabel}
                 </span>
               </div>
             </div>

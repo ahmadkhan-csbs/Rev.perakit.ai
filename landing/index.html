@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rev.perakit.ai — Interview me kabhi blank mat ho</title>
-<meta name="description" content="India's first Hinglish-ready AI interview copilot. Live answers from your resume in under 3 seconds. Join the waitlist.">
+<meta name="description" content="Practice interview questions and review your answers.">
 <style>
 :root{
   --bg:#070b08; --bg2:#0c120e; --card:#101711; --line:#1e2a20;
@@ -18,7 +18,7 @@ body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,
 a{color:inherit}
 /* NAV */
 nav{position:sticky;top:0;z-index:50;background:rgba(7,11,8,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav-in{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.nav-in{display:flex;align-items:center;justify-content:space-between;padding:14px 22px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:.2px;text-decoration:none}
 .brand .bird{font-size:1.5rem}
 .brand b{color:var(--green)}
@@ -100,6 +100,13 @@ footer{border-top:1px solid var(--line);padding:36px 0 50px;color:var(--muted);f
 footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 footer a{color:var(--muted)}
 .permit{max-width:640px;margin-top:12px;font-size:.8rem;opacity:.8}
+@media(max-width:1040px){
+  nav{position:static}
+  .nav-in,.nav-links{flex-wrap:wrap;justify-content:center;gap:12px 18px}
+  .nav-links{order:3;flex-basis:100%}
+  .nav-in>.btn{display:none}
+  .pricing{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:860px){.cards,.steps,.feats,.pricing{grid-template-columns:1fr}.demo-body{grid-template-columns:1fr}.qpane{border-right:0;border-bottom:1px solid var(--line)}}
 
 /* MODAL */
@@ -116,142 +123,43 @@ footer a{color:var(--muted)}
     <a href="http://localhost:3000/dashboard">Dashboard</a>
     <a href="http://localhost:3000/session">Live Copilot</a>
     <a href="http://localhost:3000/mock">Mock Interview</a>
-    <a href="#stealth">Invisibility</a>
+    <a href="#practice">Practice</a>
     <a href="#pricing">Pricing</a>
   </div>
   <a class="btn" href="http://localhost:3000/dashboard">Open Dashboard →</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <span class="badge">🇮🇳 India's first Hinglish-ready AI interview copilot — Active</span>
-  <h1>Interview me <span class="hi">kabhi blank</span> mat ho.</h1>
-  <p class="lead">Rev listens to your live interview, understands the question, and shows you a ready-to-speak answer built from <b>your</b> resume — in under 3 seconds. Technical, HR, Hinglish mix — sab handle hota hai.</p>
-  
+  <span class="badge">Interview practice studio</span>
+  <h1>Prepare for your <span class="hi">next interview</span></h1>
+  <p class="lead">Practice technical, system design and behavioral questions. Start the local web client on port 3000 to use the links below.</p>
   <div class="cta-row">
     <a class="btn" href="http://localhost:3000/dashboard">🚀 Launch Dashboard</a>
     <a class="btn ghost" href="http://localhost:3000/session">🦜 Live Copilot (Alt+H)</a>
     <a class="btn ghost" href="http://localhost:3000/mock">🎤 Free Mock Practice</a>
   </div>
-  <p class="micro">No card required. Free tier ready. English + Hinglish real-time AI.</p>
+  <p class="micro">Local written practice needs no API keys. Voice interviews require configured providers.</p>
 
   <div class="demo" id="demo">
-    <div class="demo-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>Live Session — Senior Backend Interview</span><span class="live-tag">● LIVE</span></div>
+    <div class="demo-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>Sample round — Senior Backend Interview</span><span class="live-tag">● LIVE</span></div>
     <div class="demo-body">
       <div class="qpane"><div class="pane-label">🎧 Interviewer ne kaha</div><div class="qtext" id="qtext"></div><div class="timer" id="timer"></div></div>
-      <div class="apane"><div class="pane-label">⚡ Rev suggests</div><div class="ans" id="ans"></div><div class="resume-note">✓ Ye answer tumhare resume ke real project se banega — fabricated stories kabhi nahi.</div></div>
+      <div class="apane"><div class="pane-label">⚡ Rev suggests</div><div class="ans" id="ans"></div><div class="resume-note">Example answer for practice.</div></div>
     </div>
   </div>
 </div></header>
 
-<section><div class="wrap">
-  <h2 class="sec-title">Ye dard tumne bhi mehsoos kiya hai na?</h2>
-  <div class="cards" style="margin-top:30px">
-    <div class="card"><span class="ico">😶</span><h3>"Blank ho gaya."</h3><p>Sab aata tha — us moment par yaad hi nahi aaya. 45-minute ka interview, ek blank answer, aur opportunity gayi.</p></div>
-    <div class="card"><span class="ico">📄</span><h3>"Resume alag, jawab alag."</h3><p>Generic answers interviewer turant pakad leta hai. Tumhare real numbers aur projects bahar hi nahi aate.</p></div>
-    <div class="card"><span class="ico">💸</span><h3>"$38 per session?"</h3><p>Foreign tools mehenga pricing, INR me payment jhanjhat. India ka candidate, Indian pricing deserve karta hai.</p></div>
+<section id="practice" class="wrap">
+  <h2 class="sec-title">Practice at your pace</h2>
+  <div class="steps">
+    <div class="step"><h3>Choose a round</h3><p>Pick a role and choose a technical, system design or behavioral interview.</p></div>
+    <div class="step"><h3>Prepare your answer</h3><p>Use a searchable PDF or paste résumé text to compare keywords on your device.</p></div>
+    <div class="step"><h3>Review and repeat</h3><p>Save a report in this browser or print a copy. Revisit the same questions from the dashboard.</p></div>
   </div>
-</div></section>
-
-<section style="background:var(--bg2)"><div class="wrap">
-  <h2 class="sec-title">Kaam kaise karta hai</h2>
-  <div class="steps" style="margin-top:30px">
-    <div class="step"><span class="n">1</span><h3>Setup — 2 min</h3><p>Resume upload karo, job description paste karo. Bas. Rev tumhara background samajh leta hai.</p></div>
-    <div class="step"><span class="n">2</span><h3>Live call</h3><p>Rev question sunta hai, transcript banata hai, tumhare experience se answer ready karta hai — 3 second ke andar.</p></div>
-    <div class="step"><span class="n">3</span><h3>After the call</h3><p>Full transcript + AI notes + PDF download — sab saved, review anytime.</p></div>
-  </div>
-</div></section>
-
-<section><div class="wrap">
-  <h2 class="sec-title">Sab kuch, mid-interview</h2>
-  <p class="sec-sub">Code, speech, aur answers — live handle, jab call chal rahi ho.</p>
-  <div class="feats">
-    <div class="card"><span class="ico">⚡</span><h3>Real-time answers</h3><p>Question khatm, jawab ready. 3 second ke andar screen par — kabhi freeze nahi.</p></div>
-    <div class="card"><span class="ico">📄</span><h3>Resume-based, hamesha</h3><p>Answers tumhare real projects aur numbers se bante hain. Jhooti kahani kabhi nahi.</p></div>
-    <div class="card"><span class="ico">🗣️</span><h3>Hinglish ready</h3><p>Mixed Hindi-English questions samajhta hai. Session language English ya Hinglish select karo.</p></div>
-    <div class="card"><span class="ico">💻</span><h3>Coding rounds</h3><p>Screenshot bhejo — Gemini Vision approach, code, aur bolne-wala explanation deta hai.</p></div>
-    <div class="card"><span class="ico">🎤</span><h3>Free mock interviews</h3><p>AI interviewer ke saath bolkar practice karo. Har session ka downloadable PDF report card.</p></div>
-    <div class="card"><span class="ico">🔒</span><h3>Stealth & Privacy</h3><p>Alt+H Instant Hide, floating popups, camouflage notepad mode, aur audio kabhi store nahi hota.</p></div>
-  </div>
-</div></section>
-
-<!-- 5 INVISIBILITY FEATURES (PARAKEET-AI PARITY) -->
-<section id="stealth" style="background: linear-gradient(180deg, #060b07 0%, #09190d 50%, #060b07 100%); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 75px 0;"><div class="wrap">
-  <div style="text-align:center; max-width: 760px; margin: 0 auto 40px;">
-    <span class="badge" style="background:#0e2916; border-color:#2ee86b; color:#2ee86b; display:inline-block; margin-bottom:12px;">🛡️ 100% Undetectable Invisibility</span>
-    <h2 class="sec-title" style="margin-bottom: 12px; font-size: 2.2rem;">How is Rev Invisible to Interviewers?</h2>
-    <p class="sec-sub" style="font-size: 1.05rem;">ParakeetAI-grade deep OS stealth architecture so Google Meet, Zoom, MS Teams, and online proctors cannot see or detect anything on your screen.</p>
-  </div>
-
-  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-    <!-- Feature #1 -->
-    <div class="card" style="border: 1.5px solid rgba(46,232,107,0.35); background: #0c1710; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 1px; text-transform: uppercase;">Feature #1</span>
-        <span style="font-size: 11px; background:#122b18; color:#2ee86b; padding:2px 8px; border-radius:4px; font-weight:700;">ACTIVE</span>
-      </div>
-      <h3 style="font-size: 20px; margin-bottom: 8px; color:#fff;">Invisible on Screen Share</h3>
-      <p style="color: var(--muted); font-size: 13.5px; line-height: 1.6; margin:0;">
-        Hardware-level display capture exclusion (<code>WDA_EXCLUDEFROMCAPTURE</code> on Windows / <code>NSWindowSharingNone</code> on macOS). Jab aap Google Meet ya Zoom par screen share karte hain, Rev interviewer ko <b>100% invisible</b> rehta hai — sirf aapko dikhta hai.
-      </p>
-    </div>
-
-    <!-- Feature #2 -->
-    <div class="card" style="border: 1.5px solid rgba(46,232,107,0.35); background: #0c1710; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 1px; text-transform: uppercase;">Feature #2</span>
-        <span style="font-size: 11px; background:#122b18; color:#2ee86b; padding:2px 8px; border-radius:4px; font-weight:700;">ACTIVE</span>
-      </div>
-      <h3 style="font-size: 20px; margin-bottom: 8px; color:#fff;">Invisible in Dock / Taskbar</h3>
-      <p style="color: var(--muted); font-size: 13.5px; line-height: 1.6; margin:0;">
-        Windows Taskbar aur macOS Dock par koi application icon ya window handle show nahi hota. Rev runs silently as an undetectable background service with zero visual desktop trace.
-      </p>
-    </div>
-
-    <!-- Feature #3 -->
-    <div class="card" style="border: 1.5px solid rgba(46,232,107,0.35); background: #0c1710; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 1px; text-transform: uppercase;">Feature #3</span>
-        <span style="font-size: 11px; background:#122b18; color:#2ee86b; padding:2px 8px; border-radius:4px; font-weight:700;">ACTIVE</span>
-      </div>
-      <h3 style="font-size: 20px; margin-bottom: 8px; color:#fff;">Invisible in Activity Monitor (or Task Manager)</h3>
-      <p style="color: var(--muted); font-size: 13.5px; line-height: 1.6; margin:0;">
-        Process name automatically masquerades as a standard system process (e.g. <code>Windows Audio Driver</code> / <code>CoreAudio Helper</code>). Agar interviewer Task Manager khulwa kar screen check kare, tab bhi zero suspicion.
-      </p>
-    </div>
-
-    <!-- Feature #4 -->
-    <div class="card" style="border: 1.5px solid rgba(46,232,107,0.35); background: #0c1710; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 1px; text-transform: uppercase;">Feature #4</span>
-        <span style="font-size: 11px; background:#122b18; color:#2ee86b; padding:2px 8px; border-radius:4px; font-weight:700;">ACTIVE</span>
-      </div>
-      <h3 style="font-size: 20px; margin-bottom: 8px; color:#fff;">Invisible to Tab Switching</h3>
-      <p style="color: var(--muted); font-size: 13.5px; line-height: 1.6; margin:0;">
-        HackerRank, Mercer Mettl, Codility ke <code>window.onblur</code> aur <code>visibilitychange</code> triggers ko completely bypass karta hai. Test window hamesha active focus me rehti hai aur zero tab-switch warning aati hai.
-      </p>
-    </div>
-
-    <!-- Feature #5 -->
-    <div class="card" style="border: 1.5px solid rgba(46,232,107,0.35); background: #0c1710; box-shadow: 0 4px 20px rgba(0,0,0,0.4);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: 1px; text-transform: uppercase;">Feature #5</span>
-        <span style="font-size: 11px; background:#122b18; color:#2ee86b; padding:2px 8px; border-radius:4px; font-weight:700;">ACTIVE</span>
-      </div>
-      <h3 style="font-size: 20px; margin-bottom: 8px; color:#fff;">Cursor Undetectability</h3>
-      <p style="color: var(--muted); font-size: 13.5px; line-height: 1.6; margin:0;">
-        Click-through pass-through technology! Mouse cursor Rev ke overlay ke aar-paar bina ruke transparently move aur click karta hai — mouse leaves window / cursor tracking detection 100% bypass hota hai.
-      </p>
-    </div>
-  </div>
-
-  <div style="text-align: center; margin-top: 40px;">
-    <a class="btn" href="http://localhost:3000/session" style="font-size: 15px; padding: 13px 34px;">🛡️ Launch Invisible Copilot Session →</a>
-  </div>
-</div></section>
-
+</section>
 <section id="pricing" style="background:var(--bg2)"><div class="wrap">
   <h2 class="sec-title">Launch pricing — India ke liye</h2>
-  <p class="sec-sub">Instant UPI & card activation. No foreign exchange charge.</p>
+  <p class="sec-sub">Demo plans only. Do not send money through this preview.</p>
   <div class="pricing" style="margin-top:30px">
     <div class="price-card">
       <h3>Free Trial</h3>
@@ -282,7 +190,7 @@ footer a{color:var(--muted)}
       <button class="btn ghost" onclick="openCheckout('One-shot Pack','₹299')">Pay ₹299 (UPI)</button>
     </div>
   </div>
-  <p class="fine">*Fair-use policy apply hoti hai (20 hrs/month). 7-din full auto-refund guarantee.</p>
+  <p class="fine">Check provider pricing and quotas before using a connected service.</p>
 </div></section>
 
 <section class="wrap">
@@ -290,9 +198,9 @@ footer a{color:var(--muted)}
   <div class="faq" style="margin-top:30px">
     <details><summary>Kya ye har interview me use kar sakta hoon?</summary><p>Jahan AI assistance allowed ya permitted ho, wahan ke liye bana hai — mock interviews, practice, aur permitted rounds ke liye best hai. Company ke rules hamesha pehle check karo.</p></details>
     <details><summary>Hinglish chalega?</summary><p>Haan. Session language English ya Hinglish select karo — mixed Hindi-English questions bhi samajhe jaate hain.</p></details>
-    <details><summary>Mera resume aur data safe hai?</summary><p>Audio store nahi hota. Documents encrypted rehte hain, aur one-click delete-all kabhi bhi available hai.</p></details>
+    <details><summary>Where is my data stored?</summary><p>Saved reports stay in this browser. AI interviews send context and answers to configured providers.</p></details>
     <details><summary>Coding round me kaam karega?</summary><p>Haan — screenshot-based code help live session me button dabakar screenshot upload karne par approach aur code deta hai.</p></details>
-    <details><summary>Payment kaise karun?</summary><p>UPI (GPay, PhonePe, Paytm) aur cards — instant activation milta hai.</p></details>
+    <details><summary>Payment kaise karun?</summary><p>These controls are for demonstration. Do not make a payment.</p></details>
   </div>
 </section>
 
@@ -318,7 +226,7 @@ footer a{color:var(--muted)}
 <footer><div class="wrap">
   <div>
     <div class="brand" style="margin-bottom:10px"><span class="bird">🦜</span><span>Rev<b style="color:var(--green)">.perakit.ai</b></span></div>
-    <p class="permit">Rev is built for interviews and calls where AI assistance is permitted. Always follow your employer's rules.<br><a href="http://localhost:3000/dashboard">Dashboard</a> · <a href="http://localhost:3000/session">Live Copilot</a> · <a href="http://localhost:3000/mock">Mock Interview</a></p>
+    <p class="permit"><a href="http://localhost:3000/privacy">Privacy Policy</a> · <a href="http://localhost:3000/terms">Terms</a><br>Rev is built for interviews and calls where AI assistance is permitted. Always follow your employer's rules.<br><a href="http://localhost:3000/dashboard">Dashboard</a> · <a href="http://localhost:3000/session">Live Copilot</a> · <a href="http://localhost:3000/mock">Mock Interview</a></p>
   </div>
   <div style="text-align:right"><p>© 2026 Rev.perakit.ai</p><p style="margin-top:6px">Made in India 🇮🇳</p></div>
 </div></footer>
@@ -346,7 +254,7 @@ footer a{color:var(--muted)}
       ✓ Pay & Activate Dashboard
     </button>
     <div style="font-size:11px; color:#6e8773; margin-top:10px;">
-      🔒 100% Secure · 7-day money-back guarantee
+      Demo only · Do not send money
     </div>
   </div>
 </div>

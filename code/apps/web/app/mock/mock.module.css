@@ -110,3 +110,5 @@
   .page article { break-inside: avoid; padding: 12px; }
   .metrics { grid-template-columns: repeat(3,1fr); }
 }
+
+@media print { .legal { display:none !important; } }

@@ -14,7 +14,13 @@ npm ci
 npm run web
 ```
 
-Open [Mock interview](http://localhost:3000/mock), choose a role and interview type, then select **Start local practice**. The first question uses your role. The next three are fixed prompts for the selected round. Type your answers, review them and use **Copy report** or **Print / Save PDF** before leaving the page. Local practice keeps answers in memory in this tab. Refreshing clears them. This mode does not request microphone access, send answers to a provider or assign an AI score.
+Open [Mock interview](http://localhost:3000/mock), select your role and round, and choose **Start local practice**. Local practice uses four written prompts. You can attach a text-based PDF (up to 25 pages), TXT or Markdown file up to 5 MB to compare résumé keywords against a job description. This is a limited keyword comparison. Review extracted text before starting an AI round.
+
+### Keep or retake a round
+
+Choose **Save completed answers on this device** before starting, or save manually from the report. Without saving, refreshing clears your work. Open [Dashboard history](http://localhost:3000/dashboard#history) to review, print, delete or retake a saved round. Retake opens setup for the same questions with blank answers. Live notes can be saved separately. Unscored practice never contributes to the AI score.
+
+Saved reports are shared by everyone using the browser profile and remain after sign-out. Avoid saving sensitive information on shared devices. Read [Privacy Policy](http://localhost:3000/privacy) and [Terms](http://localhost:3000/terms). The existing account and plan controls are prototypes. Do not use them for real payments.
 
 ## Voice interviews and AI feedback
 
@@ -52,7 +58,7 @@ npx tsx --test apps/gateway/scripts/workspace.test.ts
 npm run build --workspace=@rev/web
 ```
 
-For browser tests, start the built client with `npm run start --workspace=@rev/web`. In another terminal with Python Playwright and Chromium installed, run `python apps/web/tests/practice.py -v` from `code/`. The suite simulates gateway messages and microphone permissions. Set `CHROMIUM_PATH` if using a system browser.
+For browser tests, start the built client with `npm run start --workspace=@rev/web`. In another terminal with Python Playwright and Chromium installed, run `python -m unittest discover -s apps/web/tests -p "*.py" -v` from `code/`. The suite simulates gateway messages and microphone permissions. Set `CHROMIUM_PATH` if using a system browser.
 
 ## Repository guide
 
