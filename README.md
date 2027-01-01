@@ -4,9 +4,21 @@ An interview practice app with a web client, a real-time gateway and an optional
 
 **Use with permission.** Ask everyone involved before capturing audio or screen content. Follow the rules of the interview or assessment. Provider services may process submitted content, and screen sharing can expose overlays.
 
-## Quick start
+## Try a practice round without API keys
 
-Install Node.js 20 or newer and npm. From a terminal, run the following commands.
+Install Node.js 20 or newer and npm, then start the web client from the repository root.
+
+```sh
+cd code
+npm ci
+npm run web
+```
+
+Open [Mock interview](http://localhost:3000/mock), choose a role and interview type, then select **Start local practice**. The first question uses your role. The next three are fixed prompts for the selected round. Type your answers, review them and use **Copy report** or **Print / Save PDF** before leaving the page. Local practice keeps answers in memory in this tab. Refreshing clears them. This mode does not request microphone access, send answers to a provider or assign an AI score.
+
+## Voice interviews and AI feedback
+
+For a fresh checkout, run the following commands. If you already installed the workspace, continue with the environment file step.
 
 ```sh
 git clone https://github.com/ahmadkhan-csbs/Rev.perakit.ai.git
@@ -26,7 +38,21 @@ Start each process in its own terminal from `code/`.
 | `npm run desktop` | Launch the optional Electron client |
 | `npm run typecheck` | Check workspaces that provide a typecheck script |
 
-Open [mock practice](http://localhost:3000/mock) to rehearse an answer. Audio loopback and desktop capture behavior depend on the operating system.
+Open [Mock interview](http://localhost:3000/mock) and select **Start AI interview**. The gateway requires Deepgram at startup and uses Groq or Gemini for questions and evaluation. The browser defaults to `ws://localhost:8080`. Set `NEXT_PUBLIC_GATEWAY_URL` before starting or building the web client to use a different WebSocket address.
+
+Voice capture starts only after you choose the microphone or enable auto-listening. Check the transcript before continuing. Pace includes time spent reading and typing. If an evaluation fails, you can save the answers without a score or retry the evaluation from the same tab. Audio loopback and desktop capture behavior depend on the operating system.
+
+## Verify practice changes
+
+With the dependencies installed, run these checks from `code/`.
+
+```sh
+npm run typecheck
+npx tsx --test apps/gateway/scripts/workspace.test.ts
+npm run build --workspace=@rev/web
+```
+
+For browser tests, start the built client with `npm run start --workspace=@rev/web`. In another terminal with Python Playwright and Chromium installed, run `python apps/web/tests/practice.py -v` from `code/`. The suite simulates gateway messages and microphone permissions. Set `CHROMIUM_PATH` if using a system browser.
 
 ## Repository guide
 
