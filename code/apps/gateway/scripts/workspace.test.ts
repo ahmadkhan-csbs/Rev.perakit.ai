@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MeshCircuitBreaker, generateMockQuestions, retrieveRelevant } from "@rev/ai";
+import { MeshCircuitBreaker, evaluateMockAnswers, generateMockQuestions, retrieveRelevant } from "@rev/ai";
 import { saveSessionToDb } from "@rev/db";
 
 test("explicit engine preference preserves fallback order", () => {
@@ -53,4 +53,33 @@ test("keep ASCII keyword ranking, short-word exclusion and result limits", () =>
   const result = retrieveRelevant("Project delivery", chunks, 1);
   assert.deepEqual(result, [{...chunks[1], score: 2}]);
   assert.deepEqual(retrieveRelevant("of and", chunks), []);
+});
+
+
+const practiceAnswers = [{question: "Example?", answer: "One two three", durationSeconds: 60}];
+
+test("failed evaluations never become scored interviews", async t => {
+  process.env.GROQ_API_KEY = "test";
+  process.env.GEMINI_API_KEY = "test";
+  t.mock.method(globalThis, "fetch", async () => new Response(null, {status: 503}));
+  await assert.rejects(evaluateMockAnswers(practiceAnswers));
+});
+
+test("respect the 100 point scale and reject incomplete reports and empty rounds", async t => {
+  process.env.GROQ_API_KEY = "test";
+  let content = "";
+  t.mock.method(globalThis, "fetch", async () => Response.json({choices: [{message: {content}}]}));
+  for (const overallScore of [0, 8, 10, 85, 100]) {
+    content = JSON.stringify({ overallScore, feedback: "Try another example." });
+    const report = await evaluateMockAnswers(practiceAnswers);
+    assert.equal(report.overallScore, overallScore);
+    assert.equal(report.metrics.totalWords, 3);
+    assert.deepEqual(report.questionFeedback, []);
+  }
+  for (const raw of ["invalid", "{}", '{"overallScore":105,"feedback":"test"}', '{"overallScore":80}']) {
+    content = raw;
+    await assert.rejects(evaluateMockAnswers(practiceAnswers));
+  }
+  content = '{"questions":["  ",null]}';
+  await assert.rejects(generateMockQuestions("test"));
 });

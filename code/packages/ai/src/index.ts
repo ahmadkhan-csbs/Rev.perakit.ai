@@ -1,3 +1,4 @@
+import { feedbackFrom, questionsFrom } from "./mock";
 // @rev/ai — High-speed LLM generation with Groq, Gemini Flash, Cerebras, OpenRouter Fallback Mesh
 export interface ContextChunk { text: string; source: string; score?: number; }
 export type AnswerModifier = "simpler" | "deep_dive" | "only_code";
@@ -730,11 +731,10 @@ export function analyzeSpeakingMetrics(
 
 export async function generateMockQuestions(role: string, jd?: string): Promise<string[]> {
   const raw = await generateJSON(
-    "Generate 5 realistic interview questions. Return JSON object with key 'questions' containing an array of strings. Mix behavioral and technical questions.",
+    "Generate 5 realistic interview questions. Return JSON object with key 'questions' containing an array of strings. Follow the requested interview round.",
     `Role: ${role}${jd ? `\nJD: ${jd}` : ""}`
   );
-  const parsed = JSON.parse(raw);
-  return parsed.questions ?? parsed;
+  return questionsFrom(JSON.parse(raw));
 }
 
 export async function evaluateMockAnswers(
@@ -751,6 +751,7 @@ Speaking Analytics Calculated:
 - Detected Fillers: ${metrics.detectedFillers.map(f => `${f.word} (${f.count}x)`).join(", ") || "None"}
 
 Evaluate technical accuracy, communication clarity, STAR structure, and overall interview presence.
+Return one questionFeedback entry per question in the original order. Keep each tip concise.
 Return a STRICT JSON object with these EXACT keys:
 {
   "overallScore": number (0-100 Technical Confidence Score, e.g. 84),
@@ -768,29 +769,6 @@ Return a STRICT JSON object with these EXACT keys:
   ]
 }`;
 
-  let parsed: any;
-  try {
-    const raw = await generateJSON(prompt, JSON.stringify(qa));
-    parsed = JSON.parse(raw);
-  } catch (e) {
-    parsed = {
-      overallScore: 80,
-      confidenceLevel: "Moderate Confidence",
-      confidenceAssessment: "Candidate demonstrated solid domain fundamentals with clear reasoning.",
-      feedback: "Good technical foundations. Aim for more quantifiable metrics in your results.",
-      strengths: ["Strong problem framing", "Logical communication"],
-      improvements: ["Elaborate on production edge cases", "Use brief pauses instead of filler words"],
-      questionFeedback: []
-    };
-  }
-
-  // Ensure overallScore is on 100-point scale
-  let score = typeof parsed.overallScore === "number" ? parsed.overallScore : 80;
-  if (score <= 10) score = Math.round(score * 10);
-
-  return {
-    ...parsed,
-    overallScore: score,
-    metrics
-  };
+  const raw = await generateJSON(prompt, JSON.stringify(qa));
+  return { ...feedbackFrom(JSON.parse(raw)), metrics };
 }
