@@ -1,26 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import * as pdfjs from "pdfjs-dist";
-
-if (typeof window !== "undefined") {
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-}
-
-async function extractPdfText(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const pdf = await pdfjs.getDocument({ data: buf }).promise;
-  let full = "";
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const strings = content.items
-      .map((item: any) => ("str" in item ? item.str : ""))
-      .filter(Boolean);
-    full += strings.join(" ") + "\n";
-  }
-  return full.trim();
-}
+import { extractResume } from "../lib/resume";
+import { Archive } from "../lib/Archive";
 
 const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "ws://localhost:8080";
 
@@ -134,6 +116,7 @@ export default function SessionPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const [tabLive, setTabLive] = useState(false);
   const [tabErr, setTabErr] = useState("");
+  const [noteId,setNoteId] = useState({id:"",date:0});
   const [notes, setNotes] = useState<any | null>(null);
   const [limitMsg, setLimitMsg] = useState("");
   const [liveErr, setLiveErr] = useState("");
@@ -573,7 +556,7 @@ export default function SessionPage() {
       if (m.engine) setLiveEngine(m.engine);
     }
     if (m.type === "limit") setLimitMsg(m.message);
-    if (m.type === "notes") { setNotes(m.notes ?? { summary: m.message ?? "Notes nahi bane." }); closeSockets(); }
+    if (m.type === "notes") { setNoteId({id:crypto.randomUUID(),date:Date.now()}); setNotes(m.notes ?? { summary: m.message ?? "Notes nahi bane." }); closeSockets(); }
     if (m.type === "code-help") { setCodeAnalysis(m.analysis); setCodeLoading(false); setShowCodePanel(true); }
     if (m.type === "error") {
       console.error(m.source, m.message);
@@ -745,7 +728,7 @@ export default function SessionPage() {
 
   const [copied, setCopied] = useState(false);
 
-  function copyNotes() {
+  async function copyNotes() {
     if (!notes) return;
     const txt = [
       `🦜 Rev.perakit.ai — Interview Notes (${new Date().toLocaleDateString()})`,
@@ -757,7 +740,8 @@ export default function SessionPage() {
       ...(notes.strengths?.length ? ["--- STRENGTHS ---", ...notes.strengths.map((s: string) => `+ ${s}`), ""] : []),
       ...(notes.improvements?.length ? ["--- IMPROVEMENTS ---", ...notes.improvements.map((s: string) => `→ ${s}`), ""] : []),
     ].join("\n");
-    navigator.clipboard.writeText(txt);
+    try { await navigator.clipboard.writeText(txt); }
+    catch { setCopied(false); setSnipToast("Copy unavailable. Select the notes manually."); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   }
@@ -769,6 +753,7 @@ export default function SessionPage() {
       alert("Popup blocked! Browser mein allow karo.");
       return;
     }
+    const escapeText = (value:string) => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
     const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -802,25 +787,25 @@ export default function SessionPage() {
 
   <div class="sec">
     <div class="sec-t">Executive Summary</div>
-    <div class="sum-box">${notes.summary || "No summary."}</div>
+    <div class="sum-box">${escapeText(notes.summary || "No summary.")}</div>
   </div>
 
   ${notes.questionsAsked?.length ? `
   <div class="sec">
     <div class="sec-t">Questions Asked (${notes.questionsAsked.length})</div>
-    <ul>${notes.questionsAsked.map((q: string) => `<li>${q}</li>`).join("")}</ul>
+    <ul>${notes.questionsAsked.map((q: string) => `<li>${escapeText(q)}</li>`).join("")}</ul>
   </div>` : ""}
 
   ${notes.strengths?.length ? `
   <div class="sec">
     <div class="sec-t">💪 Candidate Strengths</div>
-    <ul>${notes.strengths.map((s: string) => `<li>${s}</li>`).join("")}</ul>
+    <ul>${notes.strengths.map((s: string) => `<li>${escapeText(s)}</li>`).join("")}</ul>
   </div>` : ""}
 
   ${notes.improvements?.length ? `
   <div class="sec">
     <div class="sec-t">🎯 Areas to Improve</div>
-    <ul>${notes.improvements.map((s: string) => `<li>${s}</li>`).join("")}</ul>
+    <ul>${notes.improvements.map((s: string) => `<li>${escapeText(s)}</li>`).join("")}</ul>
   </div>` : ""}
 
   <div style="margin-top: 35px; border-top: 1px solid #eee; padding-top: 10px; font-size: 12px; color: #888; text-align: center;">
@@ -903,6 +888,14 @@ export default function SessionPage() {
           0%, 100% { transform: scale(1); opacity: 1; }
           50% { transform: scale(1.3); opacity: 0.7; }
         }
+        .sessionToolbar {overflow-x:auto;white-space:nowrap}
+        .sessionToolbar > * {flex-shrink:0}
+        @media(max-width:720px) {
+          .sessionPage {overflow-wrap:anywhere}
+          .sessionPage * {min-width:0; max-width:100%; box-sizing:border-box}
+          .sessionPage .sessionGrid {grid-template-columns:1fr !important;height:auto !important}
+          .sessionPage .sessionHeader {flex-wrap:wrap}
+        }
         /* Sleek custom scrollbars */
         ::-webkit-scrollbar {
           width: 6px;
@@ -921,7 +914,7 @@ export default function SessionPage() {
       `}</style>
 
       {/* ── STEALTH TOOLBAR ── */}
-      <div style={{
+      <div className="sessionToolbar" style={{
         position: "fixed", top: 0, left: 0, right: 0,
         background: "#060e08",
         borderBottom: "1px solid #1e2a20",
@@ -940,7 +933,7 @@ export default function SessionPage() {
         {isDesktop ? (
           <>
             <span style={{ background: "#0c2b16", border: "1.5px solid #2ee86b", color: "#2ee86b", padding: "4px 12px", borderRadius: 6, fontWeight: 700, fontSize: 11.5, display: "flex", alignItems: "center", gap: 8 }}>
-              <span>🛡️ 100% OS Invisible Active</span>
+              <span>🛡️ Desktop mode · check sharing permissions</span>
               <span style={{ color: "#3a6045" }}>|</span>
               <span style={{ color: clickThrough ? "#ffea79" : "#a8f5c0" }}>
                 {clickThrough ? "👆 Click-Through ON (Alt+X)" : "🖱️ Interactive Mode (Alt+X)"}
@@ -1019,7 +1012,7 @@ export default function SessionPage() {
           </>
         ) : (
           <>
-            <span style={{ color: "#5c7160", marginRight: 2 }}>| 🔒 STEALTH:</span>
+            <span style={{ color: "#5c7160", marginRight: 2 }}>| Tools:</span>
             <button
               onClick={() => toggleTeleprompterMode()}
               title="Pin directly under camera lens (Alt+T)"
@@ -1239,11 +1232,12 @@ export default function SessionPage() {
         );
       })()}
 
-      <main style={{ maxWidth: 1100, margin: "0 auto", padding: "54px 20px 20px", fontFamily: "system-ui, sans-serif" }}>
+      <main className="sessionPage" style={{ maxWidth: 1100, margin: "0 auto", padding: "54px 20px 20px", fontFamily: "system-ui, sans-serif" }}>
 
+        <p style={{fontSize:13,color:"#b7c9be"}}>Get consent before sharing audio or screen content. Overlays may be visible. <a style={{color:"#68eba1"}} href="/privacy">Privacy</a> · <a style={{color:"#68eba1"}} href="/terms">Terms</a></p>
         {/* ── HEADER ── */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="sessionHeader" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <h1 style={{ margin: 0, fontSize: 24 }}>
               🦜 Live Session {isLive && <span style={{ color: "#2ee86b", fontSize: 15 }}>● ACTIVE</span>}
             </h1>
@@ -1319,13 +1313,15 @@ export default function SessionPage() {
                     setPdfMsg("");
                     if (f.name.toLowerCase().endsWith(".pdf")) {
                       try {
-                        const text = await extractPdfText(f);
-                        if (text.length < 30) { setPdfMsg("PDF mein text nahi mila — text paste kar do."); return; }
+                        const text = await extractResume(f);
+                        if (!text) { setPdfMsg("PDF mein text nahi mila — text paste kar do."); return; }
                         setResume(text);
                         setPdfMsg(`✓ PDF padh liya — ${text.length} characters`);
                       } catch { setPdfMsg("PDF nahi padha — text paste kar do."); }
                     } else {
-                      const text = await f.text();
+                      let text;
+                      try { text = await extractResume(f); }
+                      catch { setPdfMsg("Choose a file up to 5 MB."); return; }
                       setResume(text);
                       setPdfMsg(`✓ File load ho gayi — ${text.length} characters`);
                     }
@@ -1359,7 +1355,7 @@ export default function SessionPage() {
             </div>
 
             {/* START BUTTONS */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 14 }}>
+            <div className="sessionGrid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 14 }}>
               <div style={card}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                   <span style={badge}>Step 2</span>
@@ -1382,7 +1378,7 @@ export default function SessionPage() {
                 </div>
                 {isDesktop ? (
                   <div style={{ background: "#0c2614", border: "1px solid #2ee86b55", borderRadius: 8, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "#9df3ba" }}>
-                    🛡️ <b>100% Invisible Desktop Loopback:</b> Zoom, MS Teams, ya Meet ka sound direct Windows system loopback se silently capture hoga. No tab-sharing popup!
+                    <b>Desktop audio</b> · Get permission from everyone before sharing system audio.
                   </div>
                 ) : (
                   <div style={{ background: "#201202", border: "1px solid #ff9500", borderRadius: 8, padding: "8px 12px", marginBottom: 8, fontSize: 12, color: "#ffc060" }}>
@@ -1725,7 +1721,7 @@ export default function SessionPage() {
             </div>
 
             {/* ── FIXED HEIGHT AUTO-SCROLLING SPLIT VIEW ── */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 16, height: "calc(100vh - 200px)", minHeight: 460 }}>
+            <div className="sessionGrid" style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 16, height: "calc(100vh - 200px)", minHeight: 460 }}>
               
               {/* Transcript Section */}
               <section style={{ ...pane, display: "flex", flexDirection: "column", height: "100%", boxSizing: "border-box" }}>
@@ -2058,6 +2054,8 @@ export default function SessionPage() {
                 </button>
               </div>
             </div>
+            {noteId.id && <Archive key={noteId.id} manual item={{...noteId,role:"Live session notes",mode:"live",local:false,entries:[],report:null,
+              notes:[notes.summary,...(notes.questionsAsked||[]),...(notes.strengths||[]),...(notes.improvements||[])].join("\n")}}/>}
             <p style={{ lineHeight: 1.6, color: "#dce8dd", fontSize: 14 }}>{notes.summary}</p>
             {notes.questionsAsked?.length > 0 && <><h4 style={noteH}>Sawal jo hue</h4><ul style={noteUl}>{notes.questionsAsked.map((q: string, i: number) => <li key={i}>{q}</li>)}</ul></>}
             {notes.strengths?.length > 0 && <><h4 style={noteH}>💪 Strengths</h4><ul style={noteUl}>{notes.strengths.map((s: string, i: number) => <li key={i}>{s}</li>)}</ul></>}

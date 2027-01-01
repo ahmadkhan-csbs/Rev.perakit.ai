@@ -1,3 +1,4 @@
+export const metadata = { title:"Rev.perakit.ai | Interview practice", description:"Practice technical, system design and behavioral interviews. Review your answers and compare your progress." };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>

@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { clock, rounds, words, type Round } from "./practice";
 import { useInterview } from "./useInterview";
+import { Archive } from "../lib/Archive";
+import { Resume } from "../lib/Resume";
+import { compareSkills } from "../lib/resume";
+import { historyFor, validId } from "../lib/history";
 import s from "./mock.module.css";
 
 const roles = [
@@ -23,6 +27,26 @@ function Wave() {
 export default function MockPage() {
   const [role, setRole] = useState(roles[0]);
   const [mode, setMode] = useState<Round>("tech");
+  const [resume,setResume] = useState("");
+  const [record,setRecord] = useState({id:"",date:0});
+  const [repeat,setRepeat] = useState<string[]>([]);
+  const [repeatMessage,setRepeatMessage] = useState("");
+  const [save,setSave] = useState(false);
+  useEffect(()=>{
+    const params=new URLSearchParams(location.search);
+    const requested=params.get("round");
+    if (requested && Object.hasOwn(rounds,requested)) setMode(requested as Round);
+    const id=params.get("retake");
+    if (!validId(id)) return;
+
+    try {
+      const previous=historyFor().find(item=>item.id===id);
+      if (!previous || previous.mode==="live") throw Error();
+      setRole(previous.role);
+      setMode(previous.mode);
+      setRepeat(previous.entries.map(e=>e.question));
+    } catch { setRepeatMessage("Previous round unavailable. Start a new one."); }
+  },[]);
   const [jd, setJd] = useState("");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [copyStatus, setCopyStatus] = useState("");
@@ -56,10 +80,14 @@ export default function MockPage() {
     }
   }
 
-  function start(offline: boolean) {
+  function start(offline: boolean,retake=false) {
     const target = role.trim();
     if (!target) return;
-    session.begin(target + " (" + round.prompt + ")", jd.trim(), offline ? [
+    setRecord({id:crypto.randomUUID(), date:Date.now()});
+    const skill = compareSkills(resume,jd).found[0];
+    const context = [jd.trim(),resume.trim() && "Candidate résumé\n"+resume.trim()].filter(Boolean).join("\n\n");
+    session.begin(target + " (" + round.prompt + ")", context, retake ? repeat : offline ? [
+      skill ? "Tell me about a time you used "+skill+" in a project. What would you do differently as a "+target+"?" :
       "What experience best prepares you for the " + target + " role? Walk through one example.",
       ...round.questions,
     ] : undefined);
@@ -84,6 +112,8 @@ export default function MockPage() {
       <div className={s.layout}>
         <section className={s.panel}>
           <h2>Set up your round</h2>
+          {repeatMessage && <p role="alert">{repeatMessage}</p>}
+          {repeat.length>0 && <button onClick={()=>start(true,true)}>Retake same questions locally →</button>}
           <label htmlFor="role">Target role</label>
           <input id="role" value={role} required maxLength={180} placeholder="Enter a role" onChange={e => setRole(e.target.value)} />
           {!role.trim() && <p role="alert">Enter a target role to start.</p>}
@@ -97,8 +127,11 @@ export default function MockPage() {
               </button>
             )}</div>
           </fieldset>
-          <label htmlFor="jd">Job description <small>Optional · AI only</small></label>
-          <textarea id="jd" rows={3} value={jd} onChange={e => setJd(e.target.value)} placeholder="Paste the responsibilities or skills you want to practice." />
+          <label htmlFor="jd">Job description <small>Optional · Skill match and AI</small></label>
+          <textarea id="jd" rows={3} maxLength={8000} value={jd} onChange={e => setJd(e.target.value)} placeholder="Paste the responsibilities or skills you want to practice." />
+          <Resume jd={jd} resume={resume} setResume={setResume}/>
+          <label className={s.check}><input type="checkbox" checked={save} onChange={e=>setSave(e.target.checked)}/> Save completed answers on this device</label>
+          <small>Optional. Avoid on shared devices. Anyone using this browser profile may access saved answers.</small>
         </section>
         <aside className={s.stack}>
           <section className={s.panel}>
@@ -114,12 +147,12 @@ export default function MockPage() {
               <option value={0.9}>0.9× · Slow</option><option value={1}>1× · Normal</option><option value={1.1}>1.1× · Fast</option>
             </select>
             <label className={s.check}><input type="checkbox" checked={session.auto} onChange={e => session.setAuto(e.target.checked)} /> Start mic after each question</label>
-            <p>AI providers receive the role, job description and answers. Microphone audio goes to Deepgram when recording.</p>
+            <p>AI providers receive the role, attached résumé text, job description and answers. Microphone audio goes to Deepgram when recording.</p>
             <button className={s.primary} disabled={!role.trim()} onClick={() => start(false)}>Start AI interview →</button>
           </section>
           <section className={s.local}>
             <h2>Local practice</h2>
-            <p>Four questions and a printable self-review. Type in this tab without a microphone, gateway or API key.</p>
+            <p>Practice with written questions and a printable self-review. Type in this tab without a microphone, gateway or API key.</p>
             <button disabled={!role.trim()} onClick={() => start(true)}>Start local practice →</button>
           </section>
         </aside>
@@ -194,6 +227,7 @@ export default function MockPage() {
           </article>;
         })}
       </div>
+      <Archive manual={!save} key={record.id} item={{...record,role,mode,local,entries,report}}/>
       <footer className={s.row}>
         {!local && !report && <button className={s.primary} onClick={session.retry}>Retry feedback</button>}
         <button onClick={copyReport}>Copy report</button>
@@ -202,5 +236,6 @@ export default function MockPage() {
         <span role="status">{copyStatus}</span>
       </footer>
     </section>}
+    <div className={s.legal} style={{marginTop:26,display:"flex",gap:20}}><a style={{color:"#68eba1"}} href="/privacy">Privacy Policy</a><a style={{color:"#68eba1"}} href="/terms">Terms</a></div>
   </main>;
 }
