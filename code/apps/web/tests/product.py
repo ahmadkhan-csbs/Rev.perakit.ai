@@ -69,6 +69,31 @@ class Product(unittest.TestCase):
         self.go("/dashboard")
         expect(self.p.locator("article")).to_have_count(0)
 
+    def test_retake_keeps_original_role_and_round_after_setup_edits(self):
+        self.go("/mock")
+        record_id = "00000000-0000-4000-8000-000000000001"
+        self.p.evaluate("""id => localStorage.setItem("rev:history:guest:"+id, JSON.stringify({
+            id, date:Date.now()-10000, role:"Designer", mode:"hr", local:true,
+            entries:[{question:"Describe a disagreement.", answer:"First attempt", durationSeconds:12}],
+            report:null
+        }))""", record_id)
+        self.go("/mock?retake="+record_id)
+        self.p.locator("#role").fill("Developer")
+        self.p.get_by_role("button", name="Technical").click()
+        self.p.get_by_label("Save completed answers").check()
+        self.p.get_by_role("button", name="Retake same questions").click()
+        expect(self.p.locator("h1")).to_have_text("Describe a disagreement.")
+        expect(self.p.locator("#answer")).to_have_value("")
+        expect(self.p.locator("main")).to_contain_text("Local practice · Behavioral")
+        self.p.locator("#answer").fill("Another attempt")
+        self.p.get_by_role("button", name="Review answers").click()
+        expect(self.p.locator("main")).to_contain_text("Saved on this device")
+        self.go("/dashboard")
+        self.p.locator("#roundFilter").select_option("hr")
+        expect(self.p.locator("article h3")).to_have_text(["Designer", "Designer"])
+        self.button("Review").first.click()
+        expect(self.p.locator("#history")).to_contain_text("Another attempt")
+
     def test_demo_profile_does_not_report_a_paid_subscription(self):
         self.go("/")
         self.p.get_by_label("Aapka Naam").fill("Demo User")

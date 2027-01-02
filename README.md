@@ -18,7 +18,7 @@ Open [Mock interview](http://localhost:3000/mock), select your role and round, a
 
 ### Keep or retake a round
 
-Choose **Save completed answers on this device** before starting, or save manually from the report. Without saving, refreshing clears your work. Open [Dashboard history](http://localhost:3000/dashboard#history) to review, print, delete or retake a saved round. Retake opens setup for the same questions with blank answers. Live notes can be saved separately. Unscored practice never contributes to the AI score.
+Choose **Save completed answers on this device** before starting, or save manually from the report. Without saving, refreshing clears your work. Open [Dashboard history](http://localhost:3000/dashboard#history) to review, print, delete or retake a saved round. Retake reuses the saved role, round type and questions with blank answers. Changes to setup apply only when starting a new round. Live notes can be saved separately. Unscored practice never contributes to the AI score.
 
 Saved reports are shared by everyone using the browser profile and remain after sign-out. Avoid saving sensitive information on shared devices. Read [Privacy Policy](http://localhost:3000/privacy) and [Terms](http://localhost:3000/terms). The existing account and plan controls are prototypes. Do not use them for real payments.
 
