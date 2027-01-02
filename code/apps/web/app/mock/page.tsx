@@ -29,7 +29,7 @@ export default function MockPage() {
   const [mode, setMode] = useState<Round>("tech");
   const [resume,setResume] = useState("");
   const [record,setRecord] = useState({id:"",date:0});
-  const [repeat,setRepeat] = useState<string[]>([]);
+  const [repeat,setRepeat] = useState<{role:string;mode:Round;questions:string[]} | null>(null);
   const [repeatMessage,setRepeatMessage] = useState("");
   const [save,setSave] = useState(false);
   useEffect(()=>{
@@ -44,7 +44,7 @@ export default function MockPage() {
       if (!previous || previous.mode==="live") throw Error();
       setRole(previous.role);
       setMode(previous.mode);
-      setRepeat(previous.entries.map(e=>e.question));
+      setRepeat({role:previous.role,mode:previous.mode,questions:previous.entries.map(e=>e.question)});
     } catch { setRepeatMessage("Previous round unavailable. Start a new one."); }
   },[]);
   const [jd, setJd] = useState("");
@@ -80,13 +80,21 @@ export default function MockPage() {
     }
   }
 
-  function start(offline: boolean,retake=false) {
+  function retake() {
+    if (!repeat) return;
+    setRole(repeat.role);
+    setMode(repeat.mode);
+    setRecord({id:crypto.randomUUID(), date:Date.now()});
+    session.begin(repeat.role + " (" + rounds[repeat.mode].prompt + ")", "", repeat.questions);
+  }
+
+  function start(offline: boolean) {
     const target = role.trim();
     if (!target) return;
     setRecord({id:crypto.randomUUID(), date:Date.now()});
     const skill = compareSkills(resume,jd).found[0];
     const context = [jd.trim(),resume.trim() && "Candidate résumé\n"+resume.trim()].filter(Boolean).join("\n\n");
-    session.begin(target + " (" + round.prompt + ")", context, retake ? repeat : offline ? [
+    session.begin(target + " (" + round.prompt + ")", context, offline ? [
       skill ? "Tell me about a time you used "+skill+" in a project. What would you do differently as a "+target+"?" :
       "What experience best prepares you for the " + target + " role? Walk through one example.",
       ...round.questions,
@@ -113,7 +121,11 @@ export default function MockPage() {
         <section className={s.panel}>
           <h2>Set up your round</h2>
           {repeatMessage && <p role="alert">{repeatMessage}</p>}
-          {repeat.length>0 && <button onClick={()=>start(true,true)}>Retake same questions locally →</button>}
+          {repeat && <div>
+            <p>Original round · {repeat.role} · {rounds[repeat.mode].name}</p>
+            <button onClick={retake}>Retake same questions locally →</button>
+            <p>Use the settings below to start a new round instead.</p>
+          </div>}
           <label htmlFor="role">Target role</label>
           <input id="role" value={role} required maxLength={180} placeholder="Enter a role" onChange={e => setRole(e.target.value)} />
           {!role.trim() && <p role="alert">Enter a target role to start.</p>}
